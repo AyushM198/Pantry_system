@@ -213,10 +213,10 @@ async def get_admin_dashboard(current_user: dict = Depends(get_current_user)):
     today_consumption = sum(log['quantity'] for log in today_logs)
     
     # Recent logs (last 3)
-    recent_logs = await db.consumption_logs.find().sort("timestamp", -1).limit(3).to_list(3)
+    recent_logs = await db.consumption_logs.find({}, {"_id": 0}).sort("timestamp", -1).limit(3).to_list(3)
     
     # Stock status
-    stock_items = await db.stock_items.find().to_list(None)
+    stock_items = await db.stock_items.find({}, {"_id": 0}).to_list(None)
     stock_summary = {"good": 0, "low": 0, "empty": 0}
     for item in stock_items:
         if item['current_stock'] == 0:
