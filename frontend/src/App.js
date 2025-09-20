@@ -122,7 +122,10 @@ const LoginPage = () => {
     
     if (result.success) {
       toast.success('Login successful!');
-      // Navigation is handled by the main App component
+      // Force redirect to dashboard
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 500);
     } else {
       toast.error(result.error);
     }
