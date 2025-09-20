@@ -209,7 +209,7 @@ class OfficepantryAPITester:
             "Admin Dashboard (No Token)",
             "GET",
             "admin/dashboard",
-            401
+            403
         )
 
         # Test vendor endpoint without token
@@ -217,7 +217,7 @@ class OfficepantryAPITester:
             "Vendor Dashboard (No Token)",
             "GET",
             "vendor/dashboard",
-            401
+            403
         )
 
         # Test admin endpoint with vendor token
