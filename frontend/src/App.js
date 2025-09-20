@@ -518,7 +518,7 @@ const ConsumptionLogs = () => {
                   <SelectTrigger>
                     <SelectValue placeholder="Select an item" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[60]">
                     <SelectItem value="Coffee Beans">Coffee Beans</SelectItem>
                     <SelectItem value="Tea Bags">Tea Bags</SelectItem>
                     <SelectItem value="Sugar">Sugar</SelectItem>
