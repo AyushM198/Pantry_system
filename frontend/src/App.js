@@ -59,6 +59,8 @@ const AuthProvider = ({ children }) => {
       const userData = localStorage.getItem('user');
       if (userData) {
         setUser(JSON.parse(userData));
+        // Set axios default header for authenticated requests
+        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       }
     }
     setLoading(false);
