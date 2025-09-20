@@ -276,7 +276,7 @@ def main():
     print("🚀 Starting Office Pantry Management System API Tests")
     print("="*60)
     
-    tester = OfficeantryAPITester()
+    tester = OfficepantryAPITester()
     
     # Test sequence
     tests_results = []
