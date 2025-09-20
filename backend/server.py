@@ -288,7 +288,7 @@ async def get_admin_reports(current_user: dict = Depends(get_current_user)):
     # Daily coffee consumption (last 7 days)
     coffee_consumption = []
     for i in range(7):
-        date = datetime.now(timezone.utc).date() - timezone.timedelta(days=i)
+        date = datetime.now(timezone.utc).date() - timedelta(days=i)
         day_logs = [log for log in logs if 'coffee' in log['item_name'].lower() and 
                    datetime.fromisoformat(log['timestamp']).date() == date]
         daily_total = sum(log['quantity'] for log in day_logs)
