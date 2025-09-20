@@ -504,7 +504,7 @@ const ConsumptionLogs = () => {
               Add New Log
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md z-50">
             <DialogHeader>
               <DialogTitle>Add Consumption Log</DialogTitle>
               <DialogDescription>
