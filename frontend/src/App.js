@@ -448,12 +448,10 @@ const AdminDashboard = () => {
 // Consumption Logs Component
 const ConsumptionLogs = () => {
   const [logs, setLogs] = useState([]);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [todayLogs, setTodayLogs] = useState([]);
   const [formData, setFormData] = useState({
     item_name: '',
-    quantity: 1,
-    consumed_by: '',
-    department: '',
+    quantity: '',
     notes: ''
   });
 
@@ -464,7 +462,15 @@ const ConsumptionLogs = () => {
   const fetchLogs = async () => {
     try {
       const response = await axios.get(`${API}/admin/consumption-logs`);
-      setLogs(response.data);
+      const allLogs = response.data;
+      setLogs(allLogs);
+      
+      // Filter today's logs
+      const today = new Date().toDateString();
+      const todaysEntries = allLogs.filter(log => 
+        new Date(log.timestamp).toDateString() === today
+      );
+      setTodayLogs(todaysEntries);
     } catch (error) {
       toast.error('Failed to fetch logs');
     }
@@ -472,14 +478,22 @@ const ConsumptionLogs = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.item_name || !formData.quantity) {
+      toast.error('Please fill in required fields');
+      return;
+    }
+    
     try {
-      await axios.post(`${API}/admin/consumption-logs`, formData);
-      toast.success('Log added successfully');
-      setIsDialogOpen(false);
-      setFormData({ item_name: '', quantity: 1, consumed_by: '', department: '', notes: '' });
+      await axios.post(`${API}/admin/consumption-logs`, {
+        item_name: formData.item_name,
+        quantity: parseInt(formData.quantity),
+        notes: formData.notes
+      });
+      toast.success('Log entry added successfully');
+      setFormData({ item_name: '', quantity: '', notes: '' });
       fetchLogs();
     } catch (error) {
-      toast.error('Failed to add log');
+      toast.error('Failed to add log entry');
     }
   };
 
@@ -493,147 +507,151 @@ const ConsumptionLogs = () => {
     }
   };
 
+  const formatTime = (timestamp) => {
+    return new Date(timestamp).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-900">Consumption Logs</h2>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-blue-600 hover:bg-blue-700">
-              <Plus className="w-4 h-4 mr-2" />
-              Add New Log
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md z-50">
-            <DialogHeader>
-              <DialogTitle>Add Consumption Log</DialogTitle>
-              <DialogDescription>
-                Record a new pantry item consumption
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="item_name">Item Name</Label>
-                <Select value={formData.item_name} onValueChange={(value) => setFormData({...formData, item_name: value})}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select an item" />
-                  </SelectTrigger>
-                  <SelectContent className="z-[60]">
-                    <SelectItem value="Coffee Beans">Coffee Beans</SelectItem>
-                    <SelectItem value="Tea Bags">Tea Bags</SelectItem>
-                    <SelectItem value="Sugar">Sugar</SelectItem>
-                    <SelectItem value="Milk">Milk</SelectItem>
-                    <SelectItem value="Biscuits">Biscuits</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="quantity">Quantity</Label>
-                <div className="flex items-center space-x-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setFormData({...formData, quantity: Math.max(1, formData.quantity - 1)})}
-                  >
-                    <Minus className="w-4 h-4" />
-                  </Button>
-                  <Input
-                    type="number"
-                    value={formData.quantity}
-                    onChange={(e) => setFormData({...formData, quantity: parseInt(e.target.value) || 1})}
-                    className="text-center"
-                    min="1"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setFormData({...formData, quantity: formData.quantity + 1})}
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="consumed_by">Consumed By</Label>
-                <Input
-                  value={formData.consumed_by}
-                  onChange={(e) => setFormData({...formData, consumed_by: e.target.value})}
-                  placeholder="Enter name (optional)"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="department">Department</Label>
-                <Input
-                  value={formData.department}
-                  onChange={(e) => setFormData({...formData, department: e.target.value})}
-                  placeholder="Enter department (optional)"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes</Label>
-                <Textarea
-                  value={formData.notes}
-                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  placeholder="Add any notes (optional)"
-                  rows={3}
-                />
-              </div>
-              <div className="flex space-x-2 pt-4">
-                <Button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-700">
-                  Add Log
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+    <div className="p-6">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-white mb-2">Consumption Log</h1>
+        <p className="text-gray-400">Add new consumption entries and manage today's logs</p>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Consumed By</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>Date & Time</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {logs.map((log) => (
-                <TableRow key={log.id}>
-                  <TableCell className="font-medium">{log.item_name}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{log.quantity}</Badge>
-                  </TableCell>
-                  <TableCell>{log.consumed_by || '-'}</TableCell>
-                  <TableCell>{log.department || '-'}</TableCell>
-                  <TableCell className="text-sm text-gray-500">
-                    {new Date(log.timestamp).toLocaleString()}
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDelete(log.id)}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Left Side - Add New Log Entry */}
+        <div>
+          <Card className="bg-gray-800 border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-white text-xl">Add New Log Entry</CardTitle>
+              <CardDescription className="text-gray-400">
+                Record new pantry item consumption
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="item" className="text-white">Item</Label>
+                  <Select value={formData.item_name} onValueChange={(value) => setFormData({...formData, item_name: value})}>
+                    <SelectTrigger className="bg-gray-700 border-gray-600 text-white">
+                      <SelectValue placeholder="Select an item" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-gray-700 border-gray-600">
+                      <SelectItem value="Coffee Pods" className="text-white">Coffee Pods</SelectItem>
+                      <SelectItem value="Granola Bars" className="text-white">Granola Bars</SelectItem>
+                      <SelectItem value="Sparkling Water" className="text-white">Sparkling Water</SelectItem>
+                      <SelectItem value="Fresh Fruit" className="text-white">Fresh Fruit</SelectItem>
+                      <SelectItem value="Yogurt Cups" className="text-white">Yogurt Cups</SelectItem>
+                      <SelectItem value="Coffee Beans" className="text-white">Coffee Beans</SelectItem>
+                      <SelectItem value="Tea Bags" className="text-white">Tea Bags</SelectItem>
+                      <SelectItem value="Sugar" className="text-white">Sugar</SelectItem>
+                      <SelectItem value="Milk" className="text-white">Milk</SelectItem>
+                      <SelectItem value="Biscuits" className="text-white">Biscuits</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="quantity" className="text-white">Quantity</Label>
+                  <Input
+                    id="quantity"
+                    type="number"
+                    placeholder="Enter quantity"
+                    value={formData.quantity}
+                    onChange={(e) => setFormData({...formData, quantity: e.target.value})}
+                    className="bg-gray-700 border-gray-600 text-white placeholder-gray-400"
+                    min="1"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="notes" className="text-white">Notes (Optional)</Label>
+                  <Textarea
+                    id="notes"
+                    placeholder="Add any additional notes..."
+                    value={formData.notes}
+                    onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                    className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 resize-none"
+                    rows={4}
+                  />
+                </div>
+
+                <Button 
+                  type="submit" 
+                  className="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Log Entry
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right Side - Today's Logs */}
+        <div>
+          <Card className="bg-gray-800 border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-white text-xl">Today's Logs</CardTitle>
+              <CardDescription className="text-gray-400">
+                All consumption entries for today
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-1">
+                {/* Table Header */}
+                <div className="grid grid-cols-12 gap-4 pb-3 border-b border-gray-600">
+                  <div className="col-span-5 text-sm font-medium text-gray-300">Item</div>
+                  <div className="col-span-3 text-sm font-medium text-gray-300">Quantity</div>
+                  <div className="col-span-3 text-sm font-medium text-gray-300">Time</div>
+                  <div className="col-span-1"></div>
+                </div>
+
+                {/* Log Entries */}
+                {todayLogs.length > 0 ? (
+                  <div className="space-y-1 max-h-96 overflow-y-auto">
+                    {todayLogs.map((log) => (
+                      <div key={log.id} className="grid grid-cols-12 gap-4 py-3 hover:bg-gray-700 rounded">
+                        <div className="col-span-5">
+                          <div className="text-white font-medium">{log.item_name}</div>
+                          {log.notes && (
+                            <div className="text-sm text-gray-400">{log.notes}</div>
+                          )}
+                        </div>
+                        <div className="col-span-3">
+                          <span className="text-white font-medium text-lg">{log.quantity}</span>
+                        </div>
+                        <div className="col-span-3">
+                          <span className="text-gray-300">{formatTime(log.timestamp)}</span>
+                        </div>
+                        <div className="col-span-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDelete(log.id)}
+                            className="text-red-400 hover:text-red-300 hover:bg-red-900/20 p-1"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-400">
+                    No consumption entries for today yet.
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 };
